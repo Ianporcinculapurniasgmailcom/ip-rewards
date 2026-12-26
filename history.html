@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IP REWARDS History</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;background:#fff5f7;color:#111827;margin:0;padding:16px 14px 80px}
+h1{font-size:22px;margin:0}.sub{color:#6b7280;font-size:12px;margin:4px 0 14px}
+.card{background:#fff;border:1px solid #fbcfe8;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(236,72,153,.08)}
+label{font-size:11px;letter-spacing:1px;color:#db2777;font-weight:bold}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #fce7f3;font-size:13px}
+small{color:#6b7280;line-height:1.5}
+.badge{color:#fff;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:bold;white-space:nowrap;align-self:flex-start;height:fit-content}
+.nav{position:fixed;left:12px;right:12px;bottom:12px;background:#fff;border:1px solid #fbcfe8;border-radius:18px;display:flex;justify-content:space-around;padding:12px}
+.nav a{color:#6b7280;text-decoration:none;font-size:13px;font-weight:bold}.nav a.active{color:#db2777}
+</style></head><body>
+<h1>History</h1><p class="sub" id="welcome">Loading...</p>
+<div class="card"><label>WITHDRAWAL HISTORY</label><div id="withdrawList">Loading...</div></div>
+<nav class="nav"><a href="index.html">Rewards</a><a href="Withdrawal.html">Withdrawal</a><a class="active" href="history.html">History</a></nav>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getDatabase,ref,onValue}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig={apiKey:"AIzaSyCIeAmBFZqwNGzYtIE1F40ReAN9QmJmApQ",authDomain:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebaseapp.com",databaseURL:"https://iiiiiiiiiiiiiiiiiiiiiiii-d3bc5-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5",storageBucket:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebasestorage.app",messagingSenderId:"267600661182",appId:"1:267600661182:web:d5d448f6fa3046be786cef",measurementId:"G-6LQ5M4SVTG"};
+const db=getDatabase(initializeApp(firebaseConfig));
+let data={users:[],withdrawals:[]};
+const arr=x=>Array.isArray(x)?x:Object.values(x||{});
+const same=(a,b)=>String(a||"").trim().toLowerCase()==String(b||"").trim().toLowerCase();
+onValue(ref(db,"ipRewards"),s=>{
+data=s.exists()?s.val():{users:[],withdrawals:[]};
+const me=arr(data.users).find(u=>same(u.name,localStorage.getItem("ipUser")));
+if(!me){welcome.textContent="Login first sa Rewards";
+withdrawList.innerHTML="<small>Login first</small>";return;}
+welcome.textContent="Welcome, "+me.name;
+withdrawList.innerHTML=arr(data.withdrawals).filter(w=>same(w.name,me.name)).slice().reverse()
+.map(w=>`<div class="row"><span><b>${w.type}: ${w.amount}</b><br>
+<small>${Number(w.gems||0).toLocaleString()} Gems<br>${w.info}<br>${w.date}</small></span>
+<span class="badge" style="background:${w.status=="Approved / Paid"?"#16a34a":w.status=="Rejected"?"#dc2626":"#ec4899"}">${w.status}</span></div>`).join("")
+||"<small>No withdrawal yet</small>";});
+</script></body></html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IP REWARDS</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;background:#fff5f7;color:#111827;margin:0;padding:16px 14px 80px}
+h1{font-size:24px;margin:0}.sub{color:#6b7280;font-size:12px;margin:4px 0 14px}
+.card{background:#fff;border:1px solid #fbcfe8;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(236,72,153,.08)}
+.hero{background:linear-gradient(135deg,#16a34a,#ec4899);color:#fff;border:0;text-align:center}
+label{font-size:11px;letter-spacing:1px;color:#db2777;font-weight:bold}.hero label{color:#fff}
+.amount{font-size:34px;font-weight:bold;margin:6px 0}small{color:#6b7280}.hero small{color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.num{font-size:20px;font-weight:bold;margin:4px 0}
+input,button{width:100%;padding:12px;border-radius:12px;border:1px solid #f9a8d4;margin:6px 0;font-size:15px}
+button{background:#ec4899;color:#fff;font-weight:bold;border:0}button:disabled{background:#d1d5db}
+.green{background:#16a34a}.badge{display:inline-block;background:#fef3c7;border:1px solid #f59e0b;padding:7px 10px;border-radius:20px;margin:4px;font-size:13px;font-weight:bold}
+.lock{opacity:.35;filter:grayscale(1)}
+.nav{position:fixed;left:12px;right:12px;bottom:12px;background:#fff;border:1px solid #fbcfe8;border-radius:18px;display:flex;justify-content:space-around;padding:12px}
+.nav a{color:#6b7280;text-decoration:none;font-size:13px;font-weight:bold}.nav a.active{color:#db2777}
+#loginBox{max-width:380px;margin:45px auto;text-align:center}
+</style></head><body>
+<div id="loginBox" class="card"><h1>💎 IP REWARDS</h1>
+<p class="sub" id="loginStatus">Loading Firebase...</p>
+<input id="loginName" placeholder="Your Name">
+<input type="password" id="loginPin" placeholder="PIN, new user gumawa PIN">
+<button class="green" onclick="login()">Login / Register</button></div>
+
+<div id="app" style="display:none">
+<h1>💎 IP REWARDS</h1><p class="sub" id="welcome"></p>
+<div class="card hero"><label>TOTAL GEMS PORTFOLIO</label>
+<div class="amount" id="gems">0 💎</div><div id="pesoValue">₱0.00</div>
+<small>Rate: 10,000 Gems = ₱1</small></div>
+<div class="grid">
+<div class="card"><label>ADS TODAY</label><div class="num" id="adsToday">0 / 40</div><small>Reset daily</small></div>
+<div class="card"><label>EARNED TODAY</label><div class="num" id="earnedToday">0 💎</div><small>+500 per ad</small></div>
+<div class="card"><label>TOTAL EARNED</label><div class="num" id="totalEarned">0 💎</div><small>All time</small></div>
+<div class="card"><label>TOTAL WITHDRAWN</label><div class="num" id="totalWithdrawn">0 💎</div><small>GCash + ML Dias</small></div>
+</div>
+<div class="card" style="text-align:center"><label>REWARDED AD</label>
+<div class="amount" id="timer">▶️</div>
+<p><small id="adStatus">Watch 30 seconds, wag umalis sa app</small></p>
+<button id="watchBtn" onclick="watchAd()">Watch Rewarded Ad</button></div>
+<div class="card"><label>MY BADGES</label><div id="badgeList"></div></div>
+<button class="green" onclick="logout()">Logout</button></div>
+
+<nav class="nav"><a class="active" href="index.html">Rewards</a><a href="Withdrawal.html">Withdrawal</a><a href="history.html">History</a></nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyCIeAmBFZqwNGzYtIE1F40ReAN9QmJmApQ",authDomain:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebaseapp.com",databaseURL:"https://iiiiiiiiiiiiiiiiiiiiiiii-d3bc5-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5",storageBucket:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebasestorage.app",messagingSenderId:"267600661182",appId:"1:267600661182:web:d5d448f6fa3046be786cef",measurementId:"G-6LQ5M4SVTG"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+let data={users:[],withdrawals:[]},loaded=false,watching=false,adTimer=null;
+const arr=x=>Array.isArray(x)?x:Object.values(x||{});
+const same=(a,b)=>String(a||"").trim().toLowerCase()==String(b||"").trim().toLowerCase();
+const today=()=>new Date().toLocaleDateString("en-CA");
+const me=()=>arr(data.users).find(u=>same(u.name,localStorage.getItem("ipUser")));
+function save(){data.users=arr(data.users);data.withdrawals=arr(data.withdrawals);
+db.ref("ipRewards").set(data);}
+function badgeHTML(u){
+const list=[["🌱 Starter",u.totalAds>=1],["📺 40 Ads",u.totalAds>=40],
+["🔥 200 Ads",u.totalAds>=200],["💎 10K Earned",u.totalEarned>=10000],
+["💎 100K Earned",u.totalEarned>=100000],["🏆 1M Earned",u.totalEarned>=1000000],
+["💸 First Withdrawal",u.totalWithdrawn>0],["👑 IP Legend",u.totalAds>=1000]];
+return list.map(x=>`<span class="badge ${x[1]?"":"lock"}">${x[1]?x[0]:"🔒 "+x[0]}</span>`).join("");}
+function render(){data.users=arr(data.users);data.withdrawals=arr(data.withdrawals);
+const u=me();
+if(!u){loginBox.style.display="block";app.style.display="none";return;}
+if(u.lastAdDate!=today()){u.lastAdDate=today();u.adsToday=0;u.earnedToday=0;}
+loginBox.style.display="none";app.style.display="block";
+welcome.textContent="Welcome, "+u.name;
+gems.textContent=Number(u.gems||0).toLocaleString()+" 💎";
+pesoValue.textContent="₱"+(Number(u.gems||0)/10000).toFixed(2);
+adsToday.textContent=(u.adsToday||0)+" / 40";
+earnedToday.textContent=Number(u.earnedToday||0).toLocaleString()+" 💎";
+totalEarned.textContent=Number(u.totalEarned||0).toLocaleString()+" 💎";
+totalWithdrawn.textContent=Number(u.totalWithdrawn||0).toLocaleString()+" 💎";
+badgeList.innerHTML=badgeHTML(u);
+watchBtn.disabled=watching||u.adsToday>=40;
+if(u.adsToday>=40)adStatus.textContent="40/40 ads done today, balik bukas";}
+function login(){
+if(!loaded)return alert("Wait loading Firebase, check internet");
+const name=loginName.value.trim(),pin=loginPin.value.trim();
+if(!name||!pin)return alert("Lagay Name at PIN");
+data.users=arr(data.users);
+let u=data.users.find(x=>same(x.name,name));
+if(u&&String(u.pin)!=pin)return alert("Wrong PIN");
+if(!u){u={name:name,pin:pin,gems:0,adsToday:0,earnedToday:0,totalAds:0,
+totalEarned:0,totalWithdrawn:0,lastAdDate:today()};
+data.users.push(u);save();}
+localStorage.setItem("ipUser",u.name);render();}
+function logout(){localStorage.removeItem("ipUser");render();}
+function cancelAd(){
+if(!watching)return;
+clearInterval(adTimer);watching=false;
+timer.textContent="❌";
+adStatus.textContent="Umalis ka sa app, walang reward. Watch ulit.";
+watchBtn.disabled=false;
+alert("Ad cancelled, walang +500 Gems");}
+document.addEventListener("visibilitychange",()=>{
+if(document.hidden)cancelAd();});
+window.addEventListener("pagehide",cancelAd);
+window.addEventListener("blur",()=>{
+setTimeout(()=>{if(document.hidden)cancelAd();},300);});
+function watchAd(){const u=me();if(!u||watching)return;
+if(u.adsToday>=40)return alert("40 ads limit today");
+watching=true;let sec=30;watchBtn.disabled=true;
+adStatus.textContent="Watching ad, wag umalis sa app...";
+timer.textContent=sec;
+adTimer=setInterval(()=>{sec--;timer.textContent=sec>0?sec:"✅";
+if(sec<=0){clearInterval(adTimer);watching=false;
+u.gems=Number(u.gems||0)+500;u.adsToday++;u.totalAds++;
+u.earnedToday=Number(u.earnedToday||0)+500;
+u.totalEarned=Number(u.totalEarned||0)+500;
+save();render();
+adStatus.textContent="Successful! +500 Gems 💎";
+alert("Successful watch! +500 Gems");}},1000);}
+db.ref("ipRewards").on("value",s=>{loaded=true;
+loginStatus.textContent="Watch ads, earn gems";
+data=s.exists()?s.val():{users:[],withdrawals:[]};render();},
+e=>{loginStatus.textContent="Firebase error: "+e.message;});
+setTimeout(()=>{if(!loaded)
+loginStatus.textContent="Hindi maka-connect Firebase, check internet";},8000);
+</script></body></html>

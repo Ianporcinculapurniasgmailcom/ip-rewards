@@ -1,0 +1,91 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IP REWARDS Withdrawal</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;background:#fff5f7;color:#111827;margin:0;padding:16px 14px 80px}
+h1{font-size:22px;margin:0}.sub{color:#6b7280;font-size:12px;margin:4px 0 14px}
+.card{background:#fff;border:1px solid #fbcfe8;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(236,72,153,.08)}
+.hero{background:linear-gradient(135deg,#16a34a,#ec4899);color:#fff;border:0}
+label{font-size:11px;letter-spacing:1px;color:#db2777;font-weight:bold}.hero label{color:#fff}
+.amount{font-size:30px;font-weight:bold;margin:5px 0}small{color:#6b7280}.hero small{color:#fff}
+input,select,button{width:100%;padding:11px;border-radius:12px;border:1px solid #f9a8d4;margin:6px 0;font-size:14px}
+button{background:#ec4899;color:#fff;font-weight:bold;border:0}.green{background:#16a34a}
+.nav{position:fixed;left:12px;right:12px;bottom:12px;background:#fff;border:1px solid #fbcfe8;border-radius:18px;display:flex;justify-content:space-around;padding:12px}
+.nav a{color:#6b7280;text-decoration:none;font-size:13px;font-weight:bold}.nav a.active{color:#db2777}
+</style></head><body>
+<h1>Withdrawal</h1><p class="sub" id="welcome">Loading Firebase...</p>
+<div class="card hero"><label>AVAILABLE GEMS</label><div class="amount" id="gems">0 💎</div><small id="pesoValue">₱0.00 • 10,000 Gems = ₱1</small></div>
+
+<div class="card"><label>GCASH WITHDRAWAL</label>
+<input id="gcashName" placeholder="GCash Name">
+<input id="gcashNumber" placeholder="GCash Number">
+<input type="number" id="gcashPeso" placeholder="Amount in Peso, example 10" oninput="compute()">
+<small id="needGems">Need: 0 Gems</small>
+<button class="green" onclick="withdrawGCash()">Withdraw GCash</button></div>
+
+<div class="card"><label>ML DIAS VOUCHER</label>
+<select id="dias">
+<option value="10">10 Dias = 100,000 Gems</option>
+<option value="20">20 Dias = 200,000 Gems</option>
+<option value="30">30 Dias = 300,000 Gems</option>
+<option value="40">40 Dias = 400,000 Gems</option></select>
+<input id="mlId" placeholder="ML Player ID">
+<input id="mlServer" placeholder="ML Server ID">
+<button onclick="withdrawDias()">Redeem ML Dias</button></div>
+
+<nav class="nav"><a href="index.html">Rewards</a><a class="active" href="Withdrawal.html">Withdrawal</a><a href="history.html">History</a></nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyCIeAmBFZqwNGzYtIE1F40ReAN9QmJmApQ",authDomain:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebaseapp.com",databaseURL:"https://iiiiiiiiiiiiiiiiiiiiiiii-d3bc5-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5",storageBucket:"iiiiiiiiiiiiiiiiiiiiiiii-d3bc5.firebasestorage.app",messagingSenderId:"267600661182",appId:"1:267600661182:web:d5d448f6fa3046be786cef",measurementId:"G-6LQ5M4SVTG"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+let data={users:[],withdrawals:[]},loaded=false;
+const arr=x=>Array.isArray(x)?x:Object.values(x||{});
+const same=(a,b)=>String(a||"").trim().toLowerCase()==String(b||"").trim().toLowerCase();
+const me=()=>arr(data.users).find(u=>same(u.name,localStorage.getItem("ipUser")));
+function save(){data.users=arr(data.users);data.withdrawals=arr(data.withdrawals);
+db.ref("ipRewards").set(data);render();}
+function compute(){
+needGems.textContent="Need: "+(Number(gcashPeso.value||0)*10000).toLocaleString()+" Gems";}
+function render(){const u=me();
+if(!u){welcome.textContent=loaded?"Login first sa Rewards":"Loading Firebase...";return;}
+welcome.textContent="Welcome, "+u.name;
+gems.textContent=Number(u.gems||0).toLocaleString()+" 💎";
+pesoValue.textContent="₱"+(Number(u.gems||0)/10000).toFixed(2)+" • 10,000 Gems = ₱1";}
+function deduct(u,cost){
+if(cost>Number(u.gems||0))return false;
+u.gems=Number(u.gems||0)-cost;
+u.totalWithdrawn=Number(u.totalWithdrawn||0)+cost;
+return true;}
+function withdrawGCash(){
+if(!loaded)return alert("Wait loading Firebase");
+const u=me(),pesoAmt=Number(gcashPeso.value),cost=pesoAmt*10000;
+if(!u)return alert("Login first sa Rewards");
+if(!gcashName.value.trim()||!gcashNumber.value.trim())
+return alert("Lagay GCash Name at Number");
+if(!pesoAmt||pesoAmt<=0)return alert("Lagay amount");
+if(!deduct(u,cost))return alert("Kulang gems, need "+cost.toLocaleString());
+data.withdrawals=arr(data.withdrawals);
+data.withdrawals.push({name:u.name,type:"GCash",amount:"₱"+pesoAmt,gems:cost,
+info:gcashName.value.trim()+" / "+gcashNumber.value.trim(),
+status:"Pending",date:new Date().toLocaleString("en-PH")});
+save();alert("GCash withdrawal requested!");
+gcashPeso.value="";compute();}
+function withdrawDias(){
+if(!loaded)return alert("Wait loading Firebase");
+const u=me(),d=Number(dias.value),cost=d*10000;
+if(!u)return alert("Login first sa Rewards");
+if(!mlId.value.trim()||!mlServer.value.trim())
+return alert("Lagay ML Player ID at Server ID");
+if(!deduct(u,cost))return alert("Kulang gems, need "+cost.toLocaleString());
+data.withdrawals=arr(data.withdrawals);
+data.withdrawals.push({name:u.name,type:"ML Dias",amount:d+" Dias",gems:cost,
+info:"ML ID: "+mlId.value.trim()+" Server: "+mlServer.value.trim(),
+status:"Pending",date:new Date().toLocaleString("en-PH")});
+save();alert(d+" Dias voucher requested!");}
+db.ref("ipRewards").on("value",s=>{loaded=true;
+data=s.exists()?s.val():{users:[],withdrawals:[]};render();},
+e=>{welcome.textContent="Firebase error: "+e.message;});
+setTimeout(()=>{if(!loaded)
+welcome.textContent="Hindi maka-connect Firebase, check internet";},8000);
+</script></body></html>
